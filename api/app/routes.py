@@ -1,8 +1,14 @@
-from flask import Blueprint, abort, jsonify, request
+from flask import Blueprint, abort, jsonify, render_template, request
 
 from .models import Task, db
 
 bp = Blueprint("api", __name__)
+
+
+@bp.get("/")
+def home():
+    """Interface web (page HTML) qui consomme l'API."""
+    return render_template("index.html")
 
 
 @bp.get("/health")

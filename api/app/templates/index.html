@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #e7edf4;
+      --grid: #d3deea;
+      --surface: #ffffff;
+      --border: #d6e0ec;
+      --ink: #14202e;
+      --muted: #647689;
+      --accent: #2563eb;
+      --accent-soft: #e8f0fe;
+      --danger: #e11d48;
+      --ok: #16a34a;
+      --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+      --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--body);
+      color: var(--ink);
+      background-color: var(--bg);
+      /* Signature : grille discrète façon plan technique (blueprint) */
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      display: flex;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    header { margin-bottom: 28px; }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Pastille de statut : interroge réellement l'endpoint /health */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s ease;
+    }
+    .status.up .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(22,163,74,0.18); }
+    .status.down .dot { background: var(--danger); box-shadow: 0 0 0 3px rgba(225,29,72,0.18); }
+
+    h1 {
+      font-family: var(--display);
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .subtitle { color: var(--muted); font-size: 15px; margin: 0; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(20,32,46,0.04), 0 12px 30px -18px rgba(20,32,46,0.25);
+      overflow: hidden;
+    }
+
+    .add-row { display: flex; gap: 10px; padding: 18px; border-bottom: 1px solid var(--border); }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: var(--body);
+      font-size: 15px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      color: var(--ink);
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    button {
+      font-family: var(--display);
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      padding: 0 20px;
+      transition: filter 0.15s ease, transform 0.05s ease;
+    }
+    .btn-add:hover { filter: brightness(1.07); }
+    .btn-add:active { transform: translateY(1px); }
+
+    .filters { display: flex; gap: 4px; padding: 14px 18px 0; }
+    .filter {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .filter.active { background: var(--accent-soft); color: var(--accent); }
+
+    ul { list-style: none; margin: 0; padding: 10px 8px 8px; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 12px;
+      border-radius: 10px;
+      animation: slide-in 0.22s ease;
+    }
+    li:hover { background: #f6f9fc; }
+    li:hover .btn-del { opacity: 1; }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .check {
+      width: 22px; height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .check svg { width: 13px; height: 13px; opacity: 0; transition: opacity 0.15s ease; }
+    .done .check { background: var(--accent); border-color: var(--accent); }
+    .done .check svg { opacity: 1; }
+
+    .title-text { flex: 1; font-size: 15px; transition: color 0.15s ease; }
+    .done .title-text { color: var(--muted); text-decoration: line-through; }
+
+    .btn-del {
+      background: transparent;
+      color: var(--muted);
+      opacity: 0;
+      padding: 4px 8px;
+      font-size: 18px;
+      line-height: 1;
+      transition: opacity 0.15s ease, color 0.15s ease;
+    }
+    .btn-del:hover { color: var(--danger); }
+
+    .empty {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--muted);
+    }
+    .empty strong { display: block; color: var(--ink); font-family: var(--display); margin-bottom: 4px; }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-family: var(--display);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    footer span { color: var(--accent); }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div class="eyebrow">
+        <span>Stack conteneurisée</span>
+        <span class="status" id="status" aria-live="polite">
+          <span class="dot"></span><span id="status-text">connexion…</span>
+        </span>
+      </div>
+      <h1>Mes tâches</h1>
+      <p class="subtitle">Ajoutez, cochez et supprimez — chaque action passe par l'API.</p>
+    </header>
+
+    <section class="card">
+      <div class="add-row">
+        <input type="text" id="new-task" placeholder="Nouvelle tâche…" autocomplete="off" />
+        <button class="btn-add" id="add-btn">Ajouter</button>
+      </div>
+
+      <div class="filters" role="tablist">
+        <button class="filter active" data-filter="all">Toutes</button>
+        <button class="filter" data-filter="active">À faire</button>
+        <button class="filter" data-filter="done">Terminées</button>
+      </div>
+
+      <ul id="list"></ul>
+    </section>
+
+    <footer>Nginx&nbsp;<span>→</span>&nbsp;Flask&nbsp;<span>→</span>&nbsp;PostgreSQL</footer>
+  </main>
+
+  <script>
+    const list = document.getElementById("list");
+    const input = document.getElementById("new-task");
+    const addBtn = document.getElementById("add-btn");
+    const statusEl = document.getElementById("status");
+    const statusText = document.getElementById("status-text");
+
+    let tasks = [];
+    let filter = "all";
+
+    const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+
+    async function checkHealth() {
+      try {
+        const r = await fetch("/health");
+        if (!r.ok) throw new Error();
+        statusEl.className = "status up";
+        statusText.textContent = "API en ligne";
+      } catch {
+        statusEl.className = "status down";
+        statusText.textContent = "API injoignable";
+      }
+    }
+
+    async function loadTasks() {
+      try {
+        const r = await fetch("/tasks");
+        tasks = await r.json();
+        render();
+      } catch {
+        list.innerHTML = '<div class="empty"><strong>Impossible de charger les tâches</strong>Vérifiez que les conteneurs tournent.</div>';
+      }
+    }
+
+    function visibleTasks() {
+      if (filter === "active") return tasks.filter(t => !t.done);
+      if (filter === "done") return tasks.filter(t => t.done);
+      return tasks;
+    }
+
+    function render() {
+      const items = visibleTasks();
+      if (items.length === 0) {
+        const msg = filter === "all"
+          ? "<strong>Aucune tâche pour l'instant</strong>Ajoutez-en une ci-dessus pour commencer."
+          : "<strong>Rien ici</strong>Aucune tâche dans ce filtre.";
+        list.innerHTML = '<div class="empty">' + msg + '</div>';
+        return;
+      }
+      list.innerHTML = "";
+      for (const t of items) {
+        const li = document.createElement("li");
+        if (t.done) li.classList.add("done");
+
+        const check = document.createElement("div");
+        check.className = "check";
+        check.setAttribute("role", "checkbox");
+        check.setAttribute("aria-checked", t.done);
+        check.tabIndex = 0;
+        check.innerHTML = CHECK;
+        check.onclick = () => toggle(t);
+        check.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(t); } };
+
+        const span = document.createElement("span");
+        span.className = "title-text";
+        span.textContent = t.title;
+
+        const del = document.createElement("button");
+        del.className = "btn-del";
+        del.setAttribute("aria-label", "Supprimer la tâche");
+        del.textContent = "✕";
+        del.onclick = () => remove(t.id);
+
+        li.append(check, span, del);
+        list.appendChild(li);
+      }
+    }
+
+    async function addTask() {
+      const title = input.value.trim();
+      if (!title) return;
+      input.value = "";
+      try {
+        const r = await fetch("/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title })
+        });
+        const task = await r.json();
+        tasks.push(task);
+        render();
+      } catch {
+        checkHealth();
+      }
+    }
+
+    async function toggle(t) {
+      try {
+        const r = await fetch("/tasks/" + t.id, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ done: !t.done })
+        });
+        const updated = await r.json();
+        tasks = tasks.map(x => x.id === updated.id ? updated : x);
+        render();
+      } catch {
+        checkHealth();
+      }
+    }
+
+    async function remove(id) {
+      try {
+        await fetch("/tasks/" + id, { method: "DELETE" });
+        tasks = tasks.filter(x => x.id !== id);
+        render();
+      } catch {
+        checkHealth();
+      }
+    }
+
+    addBtn.onclick = addTask;
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") addTask(); });
+
+    document.querySelectorAll(".filter").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        filter = btn.dataset.filter;
+        render();
+      };
+    });
+
+    checkHealth();
+    loadTasks();
+    setInterval(checkHealth, 15000);
+  </script>
+</body>
+</html>
